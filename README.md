@@ -5,6 +5,16 @@ function. Runs locally with no cloud account and no database, and can be
 deployed to Vercel (with Neon or Supabase Postgres) or to Cloudflare Workers
 (with D1). Both use Inngest Cloud.
 
+## Live demo
+
+- **Interactive UI (v0):** https://fuelbuddy-mu.vercel.app/
+- **Backend API (Vercel + Neon Postgres + Inngest Cloud):** https://fuelbuddy-inngest-demo.vercel.app
+
+Quick 30-second walk-through in the live UI:
+1. Click **Normal Order (1,000 L)** to pass credit check and offer the job to a free driver.
+2. Click **Driver: Accept Job** to move the order to *Out for Delivery*.
+3. Click **Short Delivery -10% (Triggers Variance Alert)** to log a 10% variance alert via `step.sendEvent`, survive a simulated ERP `503` on attempt 1, retry automatically on attempt 2, invoice for the `900 L` dispensed, and free the driver.
+
 ## Why Inngest
 
 A fuel order is not one request. It lasts hours and depends on drivers,
@@ -112,7 +122,7 @@ Both are supported. The workflow and API code are the same on each.
 | Create the tables | `npm run db:migrate` | `cf d1 migrations` |
 | Entrypoint | `api/index.ts` | `src/worker.ts` |
 | Local preview of the deployed form | `vercel dev` | `cf dev` |
-| Tested here | Store and entrypoint tested locally; not deployed | Build passes as a dry run; D1 store not run; not deployed |
+| Tested here | Deployed & verified live on Vercel + Neon Postgres + Inngest Cloud | Build passes as a dry run; D1 store not run; not deployed |
 | Free plan | Yes | Yes |
 | Best when | You want the least manual Inngest setup, or already use Postgres | You already use Cloudflare, or want no separate database service |
 
@@ -122,9 +132,9 @@ needed: a deployed app cannot use the local dev server.
 
 ## Deploy to Vercel
 
-Status: not deployed yet. The PostgreSQL store passed all three demo
-scenarios against a local test database, and the Vercel entrypoint answered
-test requests when called directly. The steps below have not been run.
+Status: **deployed and verified live** at https://fuelbuddy-inngest-demo.vercel.app
+with Neon Postgres, Inngest Cloud Production, and the v0 UI at
+https://fuelbuddy-mu.vercel.app/. Reference setup steps:
 
 1. Import the GitHub repository at vercel.com (New Project). No build
    settings are needed; `vercel.json` handles them.

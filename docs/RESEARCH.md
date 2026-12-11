@@ -212,9 +212,10 @@ Pub/Sub into BigQuery.
 |---|---|
 | Local demo, three scenarios | Run and passing |
 | Cancel, no-driver, overdue branches and the cron job | In the code, not run |
-| PostgreSQL store | All three scenarios pass against a local test database (PGlite, a Postgres build that runs inside Node); not run against Neon or Supabase |
-| Vercel entrypoint | Answers test requests when called directly; not deployed |
-| Vercel deploy | Not done: needs a Vercel login, a database and the Inngest integration |
+| PostgreSQL store | Verified live on Neon Postgres (`neon-aero-lighthouse`) with credit-rejection and full delivery-to-invoice flows (also passes against local PGlite) |
+| Vercel entrypoint | Live and verified at `https://fuelbuddy-inngest-demo.vercel.app` (CORS enabled for browser frontends) |
+| Vercel deploy | Deployed & verified live on Vercel Hobby + Neon Postgres Free + Inngest Cloud Production (`fuel-delivery-demo`) |
+| Live UI (v0) | Published and verified at `https://fuelbuddy-mu.vercel.app/` connected to the live REST API |
 | Cloudflare deploy build | Passes as a dry run |
 | Cloudflare deploy | Not done: needs a Cloudflare login and Inngest Cloud keys |
 | D1 store | Written, not run against a real database |
