@@ -2,7 +2,8 @@
 
 One fuel order, from placement to invoice, written as a single durable
 function. Runs locally with no cloud account and no database, and can be
-deployed to Cloudflare Workers with a D1 database and Inngest Cloud.
+deployed to Vercel (with Neon or Supabase Postgres) or to Cloudflare Workers
+(with D1). Both use Inngest Cloud.
 
 ## Why Inngest
 
@@ -74,8 +75,11 @@ Also in the code, not played by the script:
 | `src/inngest/functions.ts` | The workflow. Read this one first. |
 | `src/app.ts` | API (Hono): records the order, emits events, replies at once |
 | `src/services.ts` | Fake credit check, driver assignment, ERP and SMS |
-| `src/store/` | Storage interface, with memory (local) and D1 (Workers) versions |
-| `src/node.ts` | Local entrypoint: Node, memory store, Inngest dev server |
+| `src/store/` | Storage interface, with memory, PostgreSQL and D1 versions |
+| `src/node.ts` | Local entrypoint: Node, Inngest dev server; memory store, or PostgreSQL if `DATABASE_URL` is set |
+| `api/index.ts` | Vercel entrypoint: PostgreSQL store, Inngest Cloud |
+| `vercel.json` | Sends every request to `api/index.ts` |
+| `db/postgres/0001_init.sql` | PostgreSQL tables and the three seed drivers |
 | `src/worker.ts` | Cloudflare Workers entrypoint: D1 store, Inngest Cloud |
 | `cloudflare.config.ts` | Worker name, D1 binding and timeouts |
 | `migrations/0001_init.sql` | D1 tables and the three seed drivers |
@@ -96,6 +100,57 @@ Customers: `cust-acme` (5,000 L limit), `cust-metro` (20,000 L), `cust-blocked` 
 Timeouts are short for the demo: 15s for driver acceptance, 3m for delivery.
 Change them with `DRIVER_ACCEPT_TIMEOUT` and `DELIVERY_TIMEOUT`.
 
+## Where to deploy: Vercel or Cloudflare
+
+Both are supported. The workflow and API code are the same on each.
+
+| | Vercel | Cloudflare Workers |
+|---|---|---|
+| Database | PostgreSQL: Neon or Supabase, added from the Vercel marketplace | D1, created at deploy |
+| Inngest keys | Set automatically by Inngest's Vercel integration | Pasted by hand into `.dev.vars` |
+| Syncing functions with Inngest | Automatic on every deploy | Once by hand in the Inngest dashboard |
+| Create the tables | `npm run db:migrate` | `cf d1 migrations` |
+| Entrypoint | `api/index.ts` | `src/worker.ts` |
+| Local preview of the deployed form | `vercel dev` | `cf dev` |
+| Tested here | Store and entrypoint tested locally; not deployed | Build passes as a dry run; D1 store not run; not deployed |
+| Free plan | Yes | Yes |
+| Best when | You want the least manual Inngest setup, or already use Postgres | You already use Cloudflare, or want no separate database service |
+
+Vercel is the simpler path for this demo, because the Inngest integration
+handles the keys and the syncing. Either way a free Inngest Cloud account is
+needed: a deployed app cannot use the local dev server.
+
+## Deploy to Vercel
+
+Status: not deployed yet. The PostgreSQL store passed all three demo
+scenarios against a local test database, and the Vercel entrypoint answered
+test requests when called directly. The steps below have not been run.
+
+1. Import the GitHub repository at vercel.com (New Project). No build
+   settings are needed; `vercel.json` handles them.
+2. Add a database from the Vercel marketplace: **Neon** or **Supabase**.
+   Connect it to the project. This sets `DATABASE_URL` or `POSTGRES_URL`;
+   the app reads either.
+3. Add the **Inngest** integration from the Vercel marketplace and link the
+   project. It creates the Inngest account if needed, sets
+   `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, and syncs the functions on
+   every deploy.
+4. Create the tables. Copy the database's connection string into `.env` as
+   `DATABASE_URL`, then run `npm run db:migrate`. It is safe to run again.
+5. Redeploy so the new environment variables take effect.
+6. Optional: in the Vercel project settings, set `DRIVER_ACCEPT_TIMEOUT=2m`
+   and `DELIVERY_TIMEOUT=15m` so there is time to respond by hand.
+
+Notes:
+
+- With Supabase, use the pooled connection string (port 6543). The store
+  turns off prepared statements, which pooled connections need.
+- If Vercel's deployment protection is on, Inngest cannot reach the app and
+  the sync fails. Turn it off for production or add a bypass.
+- The deployed API has no authentication. It holds only fake data.
+- To try PostgreSQL locally, set `DATABASE_URL` in `.env`, run
+  `npm run db:migrate`, then `npm run app`.
+
 ## Deploy to Cloudflare Workers
 
 Status: not deployed yet. The deploy build passes as a dry run
@@ -111,7 +166,8 @@ free Inngest Cloud account (a deployed Worker cannot use the local dev server).
    INNGEST_EVENT_KEY=...
    INNGEST_SIGNING_KEY=signkey-prod-...
    ```
-3. Deploy with the secrets: `npx cf deploy --secrets-file .dev.vars`.
+3. Deploy with the secrets: `npm run cf:deploy`
+   (which runs `cf deploy --secrets-file .dev.vars`).
    This creates the D1 database `fuel-delivery-demo` if it does not exist.
 4. Create the tables. Find the exact command with
    `npx cf cli search "apply d1 migrations"`; the SQL is in `migrations/`.

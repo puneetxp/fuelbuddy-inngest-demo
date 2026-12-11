@@ -9,8 +9,9 @@
     "inngest": "inngest-cli dev -u http://localhost:3000/api/inngest --no-discovery",
     "typecheck": "tsc",
     "demo": "bash scripts/demo.sh",
-    "deploy": "cf deploy",
-    "build": "cf build"
+    "cf:build": "cf build",
+    "cf:deploy": "cf deploy --secrets-file .dev.vars",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate-postgres.ts"
   },
   "keywords": [],
   "author": "",
@@ -19,7 +20,8 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "hono": "^5.0.1",
-    "inngest": "^4.27.0"
+    "inngest": "^4.27.0",
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261209.1",

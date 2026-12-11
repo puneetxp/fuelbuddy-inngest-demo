@@ -68,8 +68,21 @@ flowchart TD
 
 ## 3. Cloud setup
 
-The same app code runs as a Cloudflare Worker. Storage moves to D1 and the
-engine moves to Inngest Cloud. This setup is written but not yet deployed.
+The same app code can be deployed two ways. Neither is deployed yet.
+
+**On Vercel**, with Neon or Supabase Postgres:
+
+```mermaid
+flowchart TD
+    U["Any client"] --> V["Vercel function (api/index.ts)"]
+    V --> PG["PostgreSQL (Neon or Supabase)"]
+    V -->|"events, signed with event key"| IC["Inngest Cloud"]
+    IC -->|"runs steps at /api/inngest, signed with signing key"| V
+    VI["Inngest integration on Vercel"] -->|"sets keys, syncs on deploy"| V
+    B["Browser"] --> IC
+```
+
+**On Cloudflare Workers**, with D1:
 
 ```mermaid
 flowchart TD
@@ -80,22 +93,25 @@ flowchart TD
     B["Browser"] --> IC
 ```
 
-| | Local | Cloud |
-|---|---|---|
-| Entrypoint | `src/node.ts` | `src/worker.ts` |
-| Storage | Memory | D1 |
-| Engine | Dev server | Inngest Cloud |
-| Driver acceptance timeout | 15 seconds | 2 minutes |
-| Delivery timeout | 3 minutes | 15 minutes |
-| Keys needed | None | Event key and signing key |
+| | Local | Vercel | Cloudflare |
+|---|---|---|---|
+| Entrypoint | `src/node.ts` | `api/index.ts` | `src/worker.ts` |
+| Storage | Memory, or Postgres if `DATABASE_URL` is set | PostgreSQL | D1 |
+| Engine | Dev server | Inngest Cloud | Inngest Cloud |
+| Driver acceptance timeout | 15 seconds | 15 seconds unless set | 2 minutes |
+| Delivery timeout | 3 minutes | 3 minutes unless set | 15 minutes |
+| Inngest keys | None | Set by the integration | Set by hand |
 
 ## 4. Code structure
 
 ```mermaid
 flowchart TD
     NODE["src/node.ts"] --> APP["src/app.ts"]
+    VERCEL["api/index.ts"] --> APP
     WORKER["src/worker.ts"] --> APP
     NODE --> MEM["src/store/memory.ts"]
+    NODE --> PGS["src/store/postgres.ts"]
+    VERCEL --> PGS
     WORKER --> D1S["src/store/d1.ts"]
     APP --> CLIENT["src/inngest/client.ts"]
     APP --> FUNCS["src/inngest/functions.ts"]
@@ -104,6 +120,7 @@ flowchart TD
     FUNCS --> STORE
     SERV --> STORE
     MEM --> TYPES["src/store/types.ts"]
+    PGS --> TYPES
     D1S --> TYPES
 ```
 
@@ -112,8 +129,8 @@ only talks to the `Store` interface, so it does not know which one is in use.
 
 ## 5. Data model
 
-The D1 tables, from `migrations/0001_init.sql`. The memory store holds the
-same data in maps.
+The tables, from `db/postgres/0001_init.sql` (PostgreSQL) and
+`migrations/0001_init.sql` (D1). The memory store holds the same data in maps.
 
 ```mermaid
 erDiagram
@@ -467,8 +484,20 @@ stateDiagram-v2
 
 ## 20. Deployment flow
 
-The steps to put the system on Cloudflare. Only the build has been checked,
-as a dry run.
+Neither path has been run. On Vercel:
+
+```mermaid
+flowchart TD
+    A["Import the GitHub repo in Vercel"] --> B["Add Neon or Supabase from the marketplace"]
+    B --> C["Add the Inngest integration"]
+    C --> D["Keys are set and functions sync automatically"]
+    D --> E["Run npm run db:migrate with the database URL"]
+    E --> F["Redeploy"]
+    F --> G["Place a test order"]
+    G --> H(["Watch the run in Inngest Cloud"])
+```
+
+On Cloudflare Workers:
 
 ```mermaid
 flowchart TD

@@ -201,9 +201,9 @@ Pub/Sub into BigQuery.
 | Web framework | Hono | Runs on both Node and Cloudflare Workers. The first version used Fastify, which does not run on Workers |
 | Engine, local | Inngest dev server | Free, offline, no account |
 | Engine, deployed | Inngest Cloud free plan | A deployed app cannot reach a local dev server; the engine is the part that must not go down |
-| App hosting | Cloudflare Workers | Requested; no servers to manage |
-| Database | D1 on Workers, memory locally | Workers keep no memory between requests |
-| Vercel | Not chosen | Also needs an Inngest Cloud account, plus a new database and storage code |
+| App hosting | Vercel and Cloudflare Workers, both supported | Cloudflare was requested first; Vercel was added because Inngest's Vercel integration sets the keys and syncs functions automatically |
+| Database | Postgres (Neon or Supabase) on Vercel, D1 on Workers, memory locally | Serverless platforms keep no memory between requests |
+| Postgres driver | `postgres` with one connection string | Works with Neon, Supabase and any Postgres; prepared statements off for pooled connections |
 | Self-hosting the engine | Not chosen | Worth it only for data residency, very high volume, or a no-external-dependency rule |
 
 ## 10. Status
@@ -212,6 +212,9 @@ Pub/Sub into BigQuery.
 |---|---|
 | Local demo, three scenarios | Run and passing |
 | Cancel, no-driver, overdue branches and the cron job | In the code, not run |
+| PostgreSQL store | All three scenarios pass against a local test database (PGlite, a Postgres build that runs inside Node); not run against Neon or Supabase |
+| Vercel entrypoint | Answers test requests when called directly; not deployed |
+| Vercel deploy | Not done: needs a Vercel login, a database and the Inngest integration |
 | Cloudflare deploy build | Passes as a dry run |
 | Cloudflare deploy | Not done: needs a Cloudflare login and Inngest Cloud keys |
 | D1 store | Written, not run against a real database |
@@ -233,3 +236,6 @@ Pub/Sub into BigQuery.
 - [Inngest waitForEvent reference](https://www.inngest.com/docs/reference/functions/step-wait-for-event)
 - [Inngest LICENSE.md](https://raw.githubusercontent.com/inngest/inngest/main/LICENSE.md)
 - [Cloudflare cf CLI: projects](https://developers.cloudflare.com/cf/projects/)
+- [Inngest docs: Vercel deployment](https://www.inngest.com/docs/deploy/vercel)
+- [Inngest blog: Vercel integration](https://www.inngest.com/blog/vercel-integration)
+- [Vercel marketplace: Inngest](https://vercel.com/marketplace/inngest/account)
