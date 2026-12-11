@@ -34,6 +34,7 @@ source-available, not fully open source.
 | File | Contents |
 |---|---|
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | All the research: FuelBuddy, Inngest facts, pricing, licence, alternatives, traps, decisions and sources |
+| [`docs/SYSTEM.md`](docs/SYSTEM.md) | System design and every flow as a diagram: architecture, data model, events, each scenario, deployment |
 | [`PRD.md`](PRD.md) | Requirements, events, states and diagrams |
 
 ## Run it locally

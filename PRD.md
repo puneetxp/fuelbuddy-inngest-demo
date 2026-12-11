@@ -177,6 +177,7 @@ stateDiagram-v2
     [*] --> placed
     placed --> credit_rejected
     placed --> awaiting_driver
+    placed --> no_driver_available
     awaiting_driver --> no_driver_available
     awaiting_driver --> out_for_delivery
     out_for_delivery --> delivery_overdue
