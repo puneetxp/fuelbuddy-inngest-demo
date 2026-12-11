@@ -159,7 +159,7 @@ run each step.
 
 ```mermaid
 flowchart TD
-    A[Customer app] --> D[Fastify API]
+    A[Customer app] --> D[API]
     B[Driver app] --> D
     C[Bowser meter] --> D
     D --> E[Inngest engine]
@@ -242,9 +242,9 @@ flowchart TD
 |---|---|---|
 | 1. Requirements | This PRD | Done |
 | 2. Design | Events, states and step list (sections 5 to 12) | Done |
-| 3. Build | `src/inngest/functions.ts`, `src/server.ts` | Done |
+| 3. Build | `src/inngest/functions.ts`, `src/app.ts` | Done |
 | 4. Test | `scripts/demo.sh` plays 3 scenarios | Partly: cancel, no-driver, overdue and cron are not run |
-| 5. Deploy | Real database, ERP and SMS; Inngest Cloud | Not started |
+| 5. Deploy | Cloudflare Workers with D1 and Inngest Cloud; real ERP and SMS | Code ready, not deployed |
 | 6. Operate | Alerts and dashboards | Not started |
 
 ## 16. Risks

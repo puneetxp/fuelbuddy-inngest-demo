@@ -1,13 +1,7 @@
 import { RetryAfterError } from "inngest";
 import { inngest } from "./client.js";
-import { log, orders, setStatus } from "../db.js";
-import {
-  assignDriver,
-  checkCredit,
-  createErpInvoice,
-  notify,
-  releaseDriver,
-} from "../services.js";
+import { store } from "../store/index.js";
+import { assignDriver, checkCredit, createErpInvoice, notify } from "../services.js";
 
 // Short timeouts so the demo finishes in under a minute.
 // In production these would be minutes and hours.
@@ -44,9 +38,9 @@ export const orderWorkflow = inngest.createFunction(
     // 1. Credit check
     const credit = await step.run("check-credit", () => checkCredit(customerId, litres));
     if (!credit.approved) {
-      await step.run("reject-order", () => {
-        setStatus(orderId, "credit_rejected");
-        log(orderId, `rejected: ${litres} L is over the credit limit of ${credit.limit} L`);
+      await step.run("reject-order", async () => {
+        await store().updateOrder(orderId, { status: "credit_rejected" });
+        await store().log(orderId, `rejected: ${litres} L is over the credit limit of ${credit.limit} L`);
         return notify(orderId, "Order rejected: credit limit exceeded.");
       });
       return { outcome: "credit_rejected" };
@@ -74,26 +68,26 @@ export const orderWorkflow = inngest.createFunction(
         break;
       }
 
-      await step.run(`release-driver-${offer}`, () => {
-        releaseDriver(candidate.id);
-        log(orderId, `${candidate.name} did not accept in ${DRIVER_ACCEPT_TIMEOUT}; reassigning`);
+      await step.run(`release-driver-${offer}`, async () => {
+        await store().releaseDriver(candidate.id);
+        await store().log(orderId, `${candidate.name} did not accept in ${DRIVER_ACCEPT_TIMEOUT}; reassigning`);
       });
       declined.push(candidate.id);
     }
 
     if (!driver) {
-      await step.run("escalate-no-driver", () => {
-        setStatus(orderId, "no_driver_available");
-        log(orderId, "no driver accepted; escalated to operations");
+      await step.run("escalate-no-driver", async () => {
+        await store().updateOrder(orderId, { status: "no_driver_available" });
+        await store().log(orderId, "no driver accepted; escalated to operations");
         return notify(orderId, "We are arranging a driver and will call you shortly.");
       });
       return { outcome: "no_driver_available" };
     }
 
     const assigned = driver;
-    await step.run("mark-out-for-delivery", () => {
-      setStatus(orderId, "out_for_delivery");
-      log(orderId, `${assigned.name} accepted; out for delivery`);
+    await step.run("mark-out-for-delivery", async () => {
+      await store().updateOrder(orderId, { status: "out_for_delivery" });
+      await store().log(orderId, `${assigned.name} accepted; out for delivery`);
       return notify(orderId, `Driver ${assigned.name} is on the way with bowser ${assigned.bowser}.`);
     });
 
@@ -105,23 +99,21 @@ export const orderWorkflow = inngest.createFunction(
     });
 
     if (!delivery) {
-      await step.run("escalate-overdue", () => {
-        setStatus(orderId, "delivery_overdue");
-        releaseDriver(assigned.id);
-        log(orderId, `no delivery reported in ${DELIVERY_TIMEOUT}; escalated to operations`);
+      await step.run("escalate-overdue", async () => {
+        await store().updateOrder(orderId, { status: "delivery_overdue" });
+        await store().releaseDriver(assigned.id);
+        await store().log(orderId, `no delivery reported in ${DELIVERY_TIMEOUT}; escalated to operations`);
       });
       return { outcome: "delivery_overdue" };
     }
 
     // 4. Reconcile ordered litres against what the meter dispensed
     const dispensed = (delivery.data as { dispensedLitres: number }).dispensedLitres;
-    const reconciliation = await step.run("reconcile-litres", () => {
+    const reconciliation = await step.run("reconcile-litres", async () => {
       const variance = Math.abs(dispensed - litres) / litres;
-      const order = orders.get(orderId);
-      if (order) order.dispensedLitres = dispensed;
-      setStatus(orderId, "delivered");
-      releaseDriver(assigned.id);
-      log(orderId, `delivered ${dispensed} L of ${litres} L ordered (variance ${(variance * 100).toFixed(1)}%)`);
+      await store().updateOrder(orderId, { dispensedLitres: dispensed, status: "delivered" });
+      await store().releaseDriver(assigned.id);
+      await store().log(orderId, `delivered ${dispensed} L of ${litres} L ordered (variance ${(variance * 100).toFixed(1)}%)`);
       return { dispensed, variance, flagged: variance > VARIANCE_TOLERANCE };
     });
 
@@ -134,9 +126,9 @@ export const orderWorkflow = inngest.createFunction(
     }
 
     // 5. Invoice in the ERP. The first call fails on purpose; only this step retries.
-    const invoice = await step.run("create-erp-invoice", () => {
+    const invoice = await step.run("create-erp-invoice", async () => {
       try {
-        return createErpInvoice(orderId, dispensed);
+        return await createErpInvoice(orderId, dispensed);
       } catch (err) {
         // Tell Inngest when to retry instead of using the default backoff.
         throw new RetryAfterError((err as Error).message, "5s");
@@ -162,8 +154,8 @@ export const varianceAlert = inngest.createFunction(
       ordered: number;
       dispensed: number;
     };
-    await step.run("open-investigation", () => {
-      log(orderId, `VARIANCE ALERT: ordered ${ordered} L, dispensed ${dispensed} L, driver ${driverId}; investigation opened`);
+    await step.run("open-investigation", async () => {
+      await store().log(orderId, `VARIANCE ALERT: ordered ${ordered} L, dispensed ${dispensed} L, driver ${driverId}; investigation opened`);
     });
     return { investigated: true };
   },
@@ -173,8 +165,8 @@ export const varianceAlert = inngest.createFunction(
 export const dailySettlement = inngest.createFunction(
   { id: "daily-settlement", triggers: [{ cron: "0 22 * * *" }] },
   async ({ step }) => {
-    return step.run("summarise", () => {
-      const all = [...orders.values()];
+    return step.run("summarise", async () => {
+      const all = await store().listOrders();
       const invoiced = all.filter((o) => o.status === "invoiced");
       const summary = {
         orders: all.length,

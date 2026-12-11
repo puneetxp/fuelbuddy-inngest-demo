@@ -13,6 +13,9 @@ wait_for() { # order, status, max seconds
 place() { post /orders "$1" | sed -E 's/.*"orderId":"([^"]+)".*/\1/'; }
 timeline() { curl -s "$API/orders/$1" | tr '{' '\n' | sed -nE 's/.*"at":"([^"]+)","note":"([^"]+)".*/  \1  \2/p'; }
 
+# Make sure the dev server knows the app's functions before sending events.
+curl -s -X PUT "$API/api/inngest" >/dev/null
+
 echo "== Scenario 1: first driver ignores the offer, second accepts, ERP fails once =="
 A=$(place '{"customerId":"cust-acme","litres":1000,"site":"Gurugram depot"}')
 echo "placed $A; first driver is not accepting (15s timeout)..."

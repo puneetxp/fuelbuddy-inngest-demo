@@ -5,23 +5,29 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "app": "INNGEST_DEV=1 tsx src/server.ts",
+    "app": "INNGEST_DEV=1 tsx src/node.ts",
     "inngest": "inngest-cli dev -u http://localhost:3000/api/inngest --no-discovery",
     "typecheck": "tsc",
-    "demo": "bash scripts/demo.sh"
+    "demo": "bash scripts/demo.sh",
+    "deploy": "cf deploy",
+    "build": "cf build"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "fastify": "^5.12.8",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
     "inngest": "^4.27.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
     "@types/node": "^26.6.12",
+    "cf": "^1.1.0",
     "inngest-cli": "^1.53.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
   }
 }
