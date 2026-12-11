@@ -4,6 +4,38 @@ One fuel order, from placement to invoice, written as a single durable
 function. Runs locally with no cloud account and no database, and can be
 deployed to Cloudflare Workers with a D1 database and Inngest Cloud.
 
+## Why Inngest
+
+A fuel order is not one request. It lasts hours and depends on drivers,
+bowser meters and an ERP, any of which can be slow or fail.
+
+Inngest acts as a supervisor with a checklist for every order. It saves the
+result of each finished step, retries only the step that failed, waits when
+the process has to wait, and shows where every order is.
+
+| Need | Without Inngest | With Inngest |
+|---|---|---|
+| Retry a failed ERP call | Custom retry code per call | Automatic, per step |
+| Wait for the driver, with a time limit | Status column plus a polling cron job | `step.waitForEvent` with `timeout` |
+| Survive a crash mid-order | State table and recovery logic | Built in |
+| Limit orders in progress per customer | Custom queue partitioning | `concurrency` with a key |
+| See where an order is stuck | Search the logs | Dashboard shows every step |
+
+The same flow could be built with a queue such as BullMQ or with Temporal.
+The reason to choose Inngest is that there is nothing extra to run: the steps
+live in the normal web app and Inngest calls them over HTTP.
+
+It is the wrong tool for raw sensor streams and for work that must answer
+within a request. Its cost counts every step, and its server licence is
+source-available, not fully open source.
+
+## Documents
+
+| File | Contents |
+|---|---|
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | All the research: FuelBuddy, Inngest facts, pricing, licence, alternatives, traps, decisions and sources |
+| [`PRD.md`](PRD.md) | Requirements, events, states and diagrams |
+
 ## Run it locally
 
 Three terminals, all in this folder:
@@ -44,7 +76,6 @@ Also in the code, not played by the script:
 | `cloudflare.config.ts` | Worker name, D1 binding and timeouts |
 | `migrations/0001_init.sql` | D1 tables and the three seed drivers |
 | `scripts/demo.sh` | The three scenarios |
-| `PRD.md` | Requirements and diagrams |
 
 ## Manual walk-through
 
