@@ -1,0 +1,8 @@
+# Secrets uploaded to the Cloudflare Worker at deploy time.
+# Copy to .dev.vars, fill in both values, then run:
+#   npx cf deploy --secrets-file .dev.vars
+# .dev.vars is ignored by git. Keep only these two lines in it:
+# every line in the file becomes a secret on the Worker.
+
+INNGEST_EVENT_KEY=
+INNGEST_SIGNING_KEY=signkey-prod-

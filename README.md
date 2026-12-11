@@ -47,6 +47,9 @@ npm run app       # 2. API (Hono on Node) on http://localhost:3000
 npm run demo      # 3. plays three scenarios (about 40 seconds)
 ```
 
+Settings are optional. To change the port or timeouts, copy `.env.example`
+to `.env` and edit it; `npm run app` loads it automatically.
+
 Open http://localhost:8288 and click **Runs** to see every step, wait and retry.
 
 ## What the scenarios show
@@ -102,8 +105,8 @@ Needs Node.js 22.23 or later for the `cf` CLI, a Cloudflare account, and a
 free Inngest Cloud account (a deployed Worker cannot use the local dev server).
 
 1. Sign in: `npx cf auth login`
-2. Put the two keys from the Inngest Cloud dashboard in a file named
-   `.dev.vars` (ignored by git):
+2. Copy `.dev.vars.example` to `.dev.vars` (ignored by git) and fill in the
+   two keys from the Inngest Cloud dashboard:
    ```
    INNGEST_EVENT_KEY=...
    INNGEST_SIGNING_KEY=signkey-prod-...

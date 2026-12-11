@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "app": "INNGEST_DEV=1 tsx src/node.ts",
+    "app": "INNGEST_DEV=1 tsx --env-file-if-exists=.env src/node.ts",
     "inngest": "inngest-cli dev -u http://localhost:3000/api/inngest --no-discovery",
     "typecheck": "tsc",
     "demo": "bash scripts/demo.sh",
