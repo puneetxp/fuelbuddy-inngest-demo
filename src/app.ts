@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { serve } from "inngest/hono";
 import { inngest } from "./inngest/client.js";
 import { functions } from "./inngest/functions.js";
@@ -6,6 +7,9 @@ import { store } from "./store/index.js";
 
 // The same app runs on Node (src/node.ts) and on Cloudflare Workers (src/worker.ts).
 export const app = new Hono();
+
+// Allow browser frontends (such as a v0 dashboard) to call this API.
+app.use("/*", cors());
 
 // Inngest calls this endpoint to run each step.
 app.on(["GET", "PUT", "POST"], "/api/inngest", serve({ client: inngest, functions }));
